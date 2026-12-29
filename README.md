@@ -10,13 +10,13 @@
 
 <sup>✉</sup> Corresponding authors
 
-[**Paper**](https://arxiv.org/abs/2612.32781) &nbsp; · &nbsp; [**Datasets**](https://huggingface.co/collections/quentinll/lewm) &nbsp; · &nbsp; [**Results**](#results) &nbsp; · &nbsp; [**Getting started**](#getting-started) &nbsp; · &nbsp; [**Citation**](#citation)
+[**Project page**](https://changejepa.github.io/) &nbsp; · &nbsp; [**Paper**](https://arxiv.org/abs/2612.32781) &nbsp; · &nbsp; [**Datasets**](https://huggingface.co/collections/quentinll/lewm) &nbsp; · &nbsp; [**Results**](#results) &nbsp; · &nbsp; [**Getting started**](#getting-started) &nbsp; · &nbsp; [**Citation**](#citation)
 
 </div>
 
 ## News
 
-- **December 29, 2026** — We released the code for encoder pretraining, change prediction, planning, and closed-loop evaluation across four tasks.
+- **December 29, 2026** — We released the code for encoder pretraining, change prediction, planning, and closed-loop evaluation. Watch the [68-second method overview](https://changejepa.github.io/#watch) and [motion demos for all four tasks](https://changejepa.github.io/#demo).
 - **December 20, 2026** — The first version of [ChangeJEPA](https://arxiv.org/abs/2612.32781v1) appeared on arXiv.
 
 ## Introduction
