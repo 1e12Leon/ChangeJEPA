@@ -1,0 +1,9 @@
+# Python 3.10, offline RGB prediction, CEM and change-predictor training
+numpy==1.24.0
+torch==2.2.1
+transformers==4.40.0
+einops==0.8.1
+opencv-python-headless==4.9.0.80
+Pillow==9.2.0
+h5py==3.14.0
+hdf5plugin==5.1.0

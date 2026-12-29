@@ -1,0 +1,33 @@
+# Local environments and caches
+.DS_Store
+*.baiduyun.*.cfg
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+.idea/
+.vscode/
+
+# Datasets, derived caches, checkpoints and experiment outputs
+/data/
+/datasets/
+/weights/
+/runs/
+/rebuilt/
+/outputs/
+/checkpoints/
+/wandb/
+/lightning_logs/
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.npy
+*.tar.zst
+/result*.json
