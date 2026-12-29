@@ -17,7 +17,7 @@
 ## News
 
 - **December 29, 2026** — We released the code for encoder pretraining, change prediction, planning, and closed-loop evaluation. Watch the [68-second method overview](https://changejepa.github.io/#watch) and [motion demos for all four tasks](https://changejepa.github.io/#demo).
-- **December 20, 2026** — The first version of [ChangeJEPA](https://arxiv.org/abs/2612.32781v1) appeared on arXiv.
+- **December 20, 2026** — We posted [ChangeJEPA](https://arxiv.org/abs/2612.32781) on arXiv.
 
 ## Introduction
 
@@ -36,8 +36,6 @@ ChangeJEPA predicts two to six scalars per horizon and achieves **97.81% mean pl
 | ChangeJEPA | 99.78 ± 0.34 | 96.89 ± 1.00 | 100.00 ± 0.00 | 94.56 ± 1.42 | **97.81 ± 0.29** |
 
 Each task uses 150 held-out start–goal pairs and a budget of 50 actions per pair. We report the mean and sample standard deviation across six fits (three training splits and two predictor initializations per split). We average the four tasks within each fit before computing the final column.
-
-> These results correspond to the December 26, 2026 revision. The preliminary experiments in [arXiv v1](https://arxiv.org/abs/2612.32781v1) reported 90.61% mean success.
 
 ## Getting started
 
