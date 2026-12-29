@@ -37,6 +37,45 @@ ChangeJEPA predicts two to six scalars per horizon and achieves **97.81% mean pl
 
 Each task uses 150 held-out start–goal pairs and a budget of 50 actions per pair. We report the mean and sample standard deviation across six fits (three training splits and two predictor initializations per split). We average the four tasks within each fit before computing the final column.
 
+### Which components improve planning?
+
+The joint predictor learns both future features and geometric changes. With its weights fixed, measuring the remaining change from new images raises mean success from **90.72% to 97.97%**. ChangeJEPA learns geometric changes alone and reaches **97.81%**.
+
+| Predictor | Plan score | How we update the remaining change | Mean success (%) |
+| --- | --- | --- | ---: |
+| LeWM (our reproduction) | Feature | — | 83.72 ± 1.84 |
+| Joint | Feature | — | 89.83 ± 0.81 |
+| Joint | Change | Subtract predicted motion | 90.72 ± 0.48 |
+| Joint | Change | Measure from the latest image | 97.97 ± 0.50 |
+| **ChangeJEPA** | Change | Measure from the latest image | **97.81 ± 0.29** |
+
+### What should the model predict?
+
+With the same retrieval procedure and search budget, predicting geometric changes improves mean success over feature residuals by **6.09 percentage points**. The largest gain is on PushT, where success rises from 72.22% to 96.89%.
+
+| Prediction target | TwoRoom | PushT | Reacher | Cube | Mean success (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Future features | **100.00** | 46.56 | 99.78 | 94.89 | 85.31 ± 2.21 |
+| Feature residuals | 99.44 | 72.22 | 99.33 | **95.89** | 91.72 ± 1.69 |
+| Geometric changes | 99.78 | **96.89** | **100.00** | 94.56 | **97.81 ± 0.29** |
+
+### How much training data is enough?
+
+With **10% of the training data**, ChangeJEPA reaches **95.69%** mean success. Our LeWM reproduction reaches 83.72% with all the data. Both methods use the same subsets and test pairs. For ChangeJEPA, each subset limits encoder training, predictor fitting, and the retrieval library. Shaded bands show one standard deviation across fits.
+
+[![Planning success at five training fractions. ChangeJEPA rises from 95.69% to 97.81% and LeWM from 62.50% to 83.72%.](assets/data-efficiency.svg)](https://changejepa.github.io/#efficiency)
+
+### How quickly can the model plan?
+
+ChangeJEPA produces its first plan **3.95× faster** on average. On NVIDIA L20 GPUs, we time image processing and the initial CEM search, excluding later corrections.
+
+| Model | Total parameters | Predictor parameters | Time to first plan (ms) |
+| --- | ---: | ---: | ---: |
+| LeWM | 18.035 M | 11.584 M | 919.4 ± 128.6 |
+| ChangeJEPA | **6.546 M** | **0.096 M** | **232.5 ± 32.2** |
+
+[Explore the ablations](https://changejepa.github.io/#ablation) · [Compare efficiency by task](https://changejepa.github.io/#efficiency)
+
 ## Getting started
 
 Clone the repository and install the core dependencies. The CPU tests use synthetic inputs and run without datasets, simulators, or checkpoints.
