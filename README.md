@@ -1,0 +1,192 @@
+<div align="center">
+
+# [ChangeJEPA: Learning and Planning in the Space of Changes](https://arxiv.org/abs/2612.32781)
+
+**Liang Yao**<sup>1,2</sup> &nbsp; **Fan Liu**<sup>1,2,✉</sup> &nbsp; **Hongbo Lu**<sup>3,4</sup> &nbsp; **Xiang Gu**<sup>1</sup><br>
+**Yijun Shen**<sup>5</sup> &nbsp; **Chuanyi Zhang**<sup>1</sup> &nbsp; **Pai Peng**<sup>4,✉</sup>
+
+<sup>1</sup> Hohai University &nbsp; <sup>2</sup> Key Laboratory of Water Big Data Technology of the Ministry of Water Resources<br>
+<sup>3</sup> Shanghai Jiao Tong University &nbsp; <sup>4</sup> COWARobot &nbsp; <sup>5</sup> East China Normal University
+
+<sup>✉</sup> Corresponding authors
+
+[**Paper**](https://arxiv.org/abs/2612.32781) &nbsp; · &nbsp; [**Datasets**](https://huggingface.co/collections/quentinll/lewm) &nbsp; · &nbsp; [**Results**](#results) &nbsp; · &nbsp; [**Getting started**](#getting-started) &nbsp; · &nbsp; [**Citation**](#citation)
+
+</div>
+
+## News
+
+- **December 29, 2026** — We released the code for encoder pretraining, change prediction, planning, and closed-loop evaluation across four tasks.
+- **December 20, 2026** — The first version of [ChangeJEPA](https://arxiv.org/abs/2612.32781v1) appeared on arXiv.
+
+## Introduction
+
+**ChangeJEPA** is a world model for visual goal-conditioned planning. Consider an agent moving through a doorway. The walls determine which actions will work, but the planner can score a route using just the agent's horizontal and vertical displacement. ChangeJEPA uses the whole image as context and predicts the motion that matters for the task.
+
+![ChangeJEPA accumulates motion over action blocks. Training compares predictions with observed motion, and planning compares them with the change required to reach the goal.](assets/changejepa.png)
+
+Given a current image and a sequence of actions, the model predicts cumulative changes every five steps. During training, a fixed measurement function extracts targets from RGB frames. At planning time, the same function measures the change needed to reach the goal image. The planner retrieves a similar training trajectory, refines its actions with the cross-entropy method (CEM), and uses new observations to correct the remaining error.
+
+## Results
+
+ChangeJEPA predicts two to six scalars per horizon and achieves **97.81% mean planning success** across four tasks.
+
+| Success (%) | TwoRoom | PushT | Reacher | Cube | Mean |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ChangeJEPA | 99.78 ± 0.34 | 96.89 ± 1.00 | 100.00 ± 0.00 | 94.56 ± 1.42 | **97.81 ± 0.29** |
+
+Each task uses 150 held-out start–goal pairs and a budget of 50 actions per pair. We report the mean and sample standard deviation across six fits (three training splits and two predictor initializations per split). We average the four tasks within each fit before computing the final column.
+
+> These results correspond to the December 26, 2026 revision. The preliminary experiments in [arXiv v1](https://arxiv.org/abs/2612.32781v1) reported 90.61% mean success.
+
+## Getting started
+
+Clone the repository and install the core dependencies. The CPU tests use synthetic inputs and run without datasets, simulators, or checkpoints.
+
+```bash
+git clone https://github.com/1e12Leon/ChangeJEPA.git
+cd ChangeJEPA
+conda create -n changejepa python=3.10 -y
+conda activate changejepa
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+**This repository contains code and documentation only.** To train a model, start with [data preparation](#data-preparation). If you already have a local ChangeJEPA checkpoint bundle, go directly to [inference and planning](#inference-and-planning). The [environment guide](docs/environment.md) covers GPU setup, LeWM pretraining, and simulators.
+
+## Data preparation
+
+Download the original HDF5 trajectories for the task you want to run. Each task uses 224 × 224 RGB observations. Keep the original frame and episode order.
+
+| Task | Dataset | HDF5 file | Action dimensions | Predicted changes per horizon |
+| --- | --- | --- | ---: | --- |
+| `tworoom` | [TwoRoom](https://huggingface.co/datasets/quentinll/lewm-tworooms) | `tworoom.h5` | 2 | Agent displacement (2) |
+| `pusht` | [PushT](https://huggingface.co/datasets/quentinll/lewm-pusht) | `pusht_expert_train.h5` | 2 | Pusher displacement, block displacement, and block rotation (5) |
+| `reacher` | [Reacher](https://huggingface.co/datasets/quentinll/lewm-reacher) | `reacher.h5` | 2 | Shoulder and elbow rotations (2) |
+| `cube` | [Cube](https://huggingface.co/datasets/quentinll/lewm-cube) | `cube_single_expert.h5` | 5 | Displacement and log-scale change for the cube and gripper (6) |
+
+For example, download [`pusht_expert_train.h5.zst`](https://huggingface.co/datasets/quentinll/lewm-pusht/tree/main) into `data/` and decompress it with `zstd`. For a `.tar.zst` archive, use `tar --zstd -xf`.
+
+```bash
+zstd -d data/pusht_expert_train.h5.zst
+python prepare.py --init --task pusht --dataset data/pusht_expert_train.h5
+```
+
+This creates `weights/pusht/` with three split configurations, evaluation pairs, one example, and a cache of training actions and RGB measurements. The input HDF5 file stays unchanged. Use a fresh task directory and pass `--weights PATH` to all commands if you store it elsewhere. See [splits.py](changejepa/splits.py) for the episode selection rules.
+
+## Training
+
+### 1. Pretrain the encoders
+
+Create the [LeWM environment](docs/environment.md#encoder-pretraining) first. Each split uses one set of encoders shared by fits `a` and `b`. The first command below checks the inputs and model. The second trains for ten epochs.
+
+```bash
+conda activate changejepa-lewm
+python pretrain.py --task pusht --split 1 --dataset data/pusht_expert_train.h5 --check
+python pretrain.py --task pusht --split 1 --dataset data/pusht_expert_train.h5 \
+  --output runs/encoder-pusht-1
+```
+
+### 2. Train the change predictor
+
+Return to the core environment. The model freezes the image encoder, projector, and action encoder. It learns from changes at steps 5, 10, 15, 20, and 25, and saves the predictor with the lowest validation loss at step 25.
+
+```bash
+conda activate changejepa
+python train.py --task pusht --split 1 --fit a --dataset data/pusht_expert_train.h5 \
+  --pretrained runs/encoder-pusht-1 --check
+python train.py --task pusht --split 1 --fit a --dataset data/pusht_expert_train.h5 \
+  --pretrained runs/encoder-pusht-1 --output runs/pusht-1a
+```
+
+Training runs for 40 epochs with a batch size of 512. Use a fresh output directory for each run. Repeat with `--fit b` for the second initialization or `--split 2` and `--split 3` for the other splits. Each split needs its own encoder.
+
+## Inference and planning
+
+Use the example created by `prepare.py` to predict motion or plan a route to the goal. Both operations work offline.
+
+```bash
+python infer.py predict --task pusht --run runs/pusht-1a --device cpu
+python infer.py plan --task pusht --run runs/pusht-1a --output plan.npy
+```
+
+For PushT, `predict` returns a `(5, 5)` array for 25 actions. Each row gives the cumulative change from the starting frame in the order `[pusher_dx, pusher_dy, block_dx, block_dy, block_dtheta]`. Displacements are in pixels and rotations are in radians. The initial `plan` returns 25 native actions with shape `(25, 2)`. On Cube, the planner scores only the cube coordinates.
+
+### Custom inputs
+
+Use original 224 × 224 RGB images and a NumPy action array of shape `(T, action_dim)` in native units. `T` can be 5, 10, 15, 20, or 25. If available, pass the frame from five steps earlier with `--previous`.
+
+```bash
+python infer.py predict --task pusht --run runs/pusht-1a \
+  --rgb current.png --actions actions.npy --output changes.npy
+python infer.py plan --task pusht --run runs/pusht-1a \
+  --rgb current.png --goal goal.png --output custom_plan.npy
+```
+
+### Python API
+
+Load the predictor once and reuse it for both prediction and planning.
+
+```python
+import numpy as np
+
+from changejepa.model import load, predict
+from changejepa.paths import WEIGHTS
+from changejepa.planning import Planner
+
+base, net, cfg = load("pusht", run="runs/pusht-1a", device="cpu")
+with np.load(WEIGHTS / "pusht" / "example.npz") as sample:
+    start, goal, actions = sample["start"], sample["goal"], sample["actions"]
+
+changes = predict(base, net, "pusht", start, actions)
+planner = Planner(base, net, cfg, WEIGHTS)
+commands = planner.plan(start, goal)
+print(changes.shape, commands.shape)  # (5, 5) (25, 2)
+```
+
+For closed-loop control, keep one `Planner` per episode. After executing the initial commands, call `planner.plan(current, goal, previous)` with the latest RGB frame and the frame from five steps earlier.
+
+### Using a local checkpoint bundle
+
+If you have the original bundle, set `--weights` to the directory containing the task folders. Omit `--run` to use its saved predictors. The default selection is `--split 1 --fit a`.
+
+```bash
+python verify.py --weights /path/to/weights --task pusht --device cpu
+python infer.py predict --weights /path/to/weights --task pusht
+python infer.py plan --weights /path/to/weights --task pusht
+```
+
+## Evaluation
+
+Set up the [simulator environment](docs/environment.md#closed-loop-evaluation) for your task. Run one cohort of 50 pairs with `--cohort 42`, or omit that option to evaluate all 150 pairs. Use the same `--split` and `--fit` as the training run.
+
+```bash
+python evaluate.py --task pusht --split 1 --fit a --run runs/pusht-1a \
+  --dataset data/pusht_expert_train.h5 --output result.json
+```
+
+The [planner](changejepa/planning.py) executes up to 25 actions in the initial plan. It then makes at most five corrections, observing the scene again after every five actions. The evaluator records the success rate, per-episode outcomes, and a checksum of each cohort's first plan.
+
+## Acknowledgments
+
+We thank the [LeWorldModel](https://github.com/lucas-maes/le-wm) and [Stable World Model](https://github.com/galilai-group/stable-worldmodel) teams for the datasets, model components, and evaluation tools. The bundled [LeWM source](lewm) retains its [MIT license](lewm/LICENSE).
+
+## Contact
+
+For questions about the code or experiments, please [open an issue](https://github.com/1e12Leon/ChangeJEPA/issues). Fan Liu and Pai Peng are the corresponding authors.
+
+## Citation
+
+If you use ChangeJEPA in your research, please cite the paper.
+
+```bibtex
+@misc{yao2026changejepa,
+  title         = {{ChangeJEPA}: Learning and Planning in the Space of Changes},
+  author        = {Liang Yao and Fan Liu and Hongbo Lu and Xiang Gu and Yijun Shen and Chuanyi Zhang and Pai Peng},
+  year          = {2026},
+  eprint        = {2612.32781},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2612.32781}
+}
+```
