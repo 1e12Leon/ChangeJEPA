@@ -10,12 +10,13 @@
 
 <sup>✉</sup> Corresponding authors
 
-[**Project page**](https://changejepa.github.io/) &nbsp; · &nbsp; [**Paper**](https://arxiv.org/abs/2612.32781) &nbsp; · &nbsp; [**Datasets**](https://huggingface.co/collections/quentinll/lewm) &nbsp; · &nbsp; [**Results**](#results) &nbsp; · &nbsp; [**Getting started**](#getting-started) &nbsp; · &nbsp; [**Citation**](#citation)
+[**Project page**](https://changejepa.github.io/) &nbsp; · &nbsp; [**Paper**](https://arxiv.org/abs/2612.32781) &nbsp; · &nbsp; [**🤗 Models**](https://huggingface.co/1e12Leon/ChangeJEPA) &nbsp; · &nbsp; [**Datasets**](https://huggingface.co/collections/quentinll/lewm) &nbsp; · &nbsp; [**Results**](#results) &nbsp; · &nbsp; [**Getting started**](#getting-started) &nbsp; · &nbsp; [**Citation**](#citation)
 
 </div>
 
 ## News
 
+- **December 30, 2026** — All 24 predictors, their encoders and the planning examples are available on [Hugging Face](https://huggingface.co/1e12Leon/ChangeJEPA).
 - **December 29, 2026** — We released the code for encoder pretraining, change prediction, planning, and closed-loop evaluation. Watch the [68-second method overview](https://changejepa.github.io/#watch) and [motion demos for all four tasks](https://changejepa.github.io/#demo).
 - **December 20, 2026** — We posted [ChangeJEPA](https://arxiv.org/abs/2612.32781) on arXiv.
 
@@ -89,7 +90,25 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-**This repository contains code and documentation only.** To train a model, start with [data preparation](#data-preparation). If you already have a local ChangeJEPA checkpoint bundle, go directly to [inference and planning](#inference-and-planning). The [environment guide](docs/environment.md) covers GPU setup, LeWM pretraining, and simulators.
+### Pretrained models
+
+Download the [ChangeJEPA checkpoints](https://huggingface.co/1e12Leon/ChangeJEPA) to run prediction and planning on CPU. Each task includes a held-out example, a retrieval cache, three encoder sets and six predictors. The examples run without a simulator or the full training datasets.
+
+```bash
+python -m pip install "huggingface_hub>=0.34,<1"
+hf download 1e12Leon/ChangeJEPA --include "pusht/*" --local-dir weights
+python infer.py predict --task pusht --device cpu
+python infer.py plan --task pusht --device cpu
+```
+
+For another task, replace `pusht` in the download pattern and both commands with `tworoom`, `reacher` or `cube`. To verify all 24 predictors, download the full bundle into the same directory.
+
+```bash
+hf download 1e12Leon/ChangeJEPA --local-dir weights
+python verify.py --weights weights --device cpu --plan
+```
+
+To train from scratch, start with [data preparation](#data-preparation) in a fresh workspace. The [environment guide](docs/environment.md) covers GPU setup, LeWM pretraining, and simulators.
 
 ## Data preparation
 
